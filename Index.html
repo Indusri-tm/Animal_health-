@@ -1,1 +1,313 @@
-<p>Hello world</p>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Animal Health Monitoring and Disease Prediction</title>
+<style>
+:root{--navy:#0F172A;--green:#22C55E;--red:#EF4444;--amber:#F59E0B;--bg:#F1F5F9;--mut:#64748B;--line:#E2E8F0}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,"Segoe UI",sans-serif;color:var(--navy);background:var(--bg)}
+a{color:inherit}
+.top{background:var(--navy);color:#fff;display:flex;gap:6px;align-items:center;padding:10px 20px;flex-wrap:wrap}
+.top b{font:700 18px Georgia,serif;margin-right:auto}
+.top a{padding:6px 12px;border-radius:6px;text-decoration:none;color:#cbd5e1}
+.top a:hover,.top a.on{background:#1e293b;color:#fff}
+.w{max-width:960px;margin:0 auto;padding:24px 20px}
+.hero{background:var(--navy);color:#fff;padding:56px 20px}
+.hero h1{font:700 clamp(30px,6vw,52px)/1.1 Georgia,serif;margin:0 0 8px;max-width:16ch}
+.hero p{color:#cbd5e1;max-width:56ch}
+.btn,button{font:inherit;padding:9px 16px;border-radius:8px;border:0;background:var(--green);color:var(--navy);font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+button.g{background:#fff;border:1px solid var(--line);color:var(--navy)}
+button.d{background:var(--red);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+h2{font:700 22px Georgia,serif;margin:22px 0 10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+.n{font:700 34px/1.1 Georgia,serif;font-variant-numeric:tabular-nums}
+.mut{color:var(--mut)}
+.flow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-weight:600}
+.flow span.s{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 14px}
+.app{display:flex;min-height:calc(100vh - 52px)}
+.side{width:190px;background:#fff;border-right:1px solid var(--line);padding:12px;flex-shrink:0}
+.side a{display:block;padding:8px 12px;border-radius:8px;text-decoration:none;margin-bottom:2px}
+.side a.on{background:var(--navy);color:#fff}
+.main{flex:1;padding:20px;min-width:0}
+@media(max-width:700px){.app{flex-direction:column}.side{width:auto;display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.side a{white-space:nowrap}}
+.pill{padding:2px 10px;border-radius:99px;font-size:13px;color:#fff;background:var(--mut);display:inline-block}
+.pill.g{background:#16a34a}.pill.y{background:#d97706}.pill.r{background:#dc2626}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+tr.click{cursor:pointer}tr.click:hover{background:#f8fafc}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 3px}
+input,select{font:inherit;width:100%;max-width:360px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+canvas{width:100%;height:140px;display:block}
+.meter{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:8px 0}
+.meter i{display:block;height:100%;width:0;background:var(--green);transition:width .4s}
+.al{border-left:6px solid var(--mut);margin-bottom:8px}
+.al.g{border-color:var(--green)}.al.y{border-color:var(--amber)}.al.r{border-color:var(--red)}
+.msg{padding:10px 14px;border-radius:8px;background:#fff;border-left:6px solid var(--mut);margin-bottom:12px}
+@media print{.top,.side,.noprint{display:none}.main{padding:0}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const $ = s => document.querySelector(s);
+const e = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const fmt = (x, n) => x === null || x === undefined ? '--' : Number(x).toFixed(n);
+const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+const sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(x => (x - m) ** 2))); };
+const C = { Normal: 'g', Recovered: 'g', Watch: 'y', Elevated: 'y', High: 'r' };
+const pill = l => `<span class="pill ${C[l] || ''}">${e(l)}</span>`;
+
+function seed() {
+  return { users: [{ name: 'Demo Farmer', email: 'demo@farm.com', pass: btoa('demo123'), role: 'Farmer', phone: '', farm: 'Green Valley Farm' }], session: null,
+    animals: [{ id: '101', name: 'Cow A', breed: 'Jersey', age: 4, weight: 420, vacc: 'FMD, March 2026', linked: true, base: null, level: 'No data', temp: null, act: null, risk: null },
+              { id: '102', name: 'Cow B', breed: 'Holstein', age: 5, weight: 560, vacc: 'FMD, March 2026', linked: false, base: null, level: 'No data', temp: null, act: null, risk: null }],
+    alerts: [], log: [], thr: 39.5 };
+}
+let db;
+try { db = JSON.parse(localStorage.getItem('ahm')) || seed(); } catch (x) { db = seed(); }
+if (db.lo == null) db.lo = 38;
+if (db.hi == null) db.hi = 40;
+function save() { try { localStorage.setItem('ahm', JSON.stringify(db)); } catch (x) {} }
+const user = () => db.users.find(u => u.email === db.session);
+const linked = () => db.animals.find(a => a.linked);
+
+/* ---------- live data and prediction ---------- */
+const MAX = 120, BASE_N = 60, WIN = 30;
+let live = { T: [], A: [], bT: [], bA: [], n: 0, m: [null, null, null, null, null, null], msg: 'Not connected. Open Health Monitoring and press Connect ESP32 or Run demo.', cls: '' };
+let port = null, reader = null, pipe = null, running = false, demoTimer = null, route = 'home', arg = '', rng = 7;
+
+function explain(zt, za, hasT) {
+  if (hasT && zt >= 2 && za <= -1.5) return 'Temperature is up and activity is down together. Typical of infection or fever (for example mastitis or respiratory disease). Contact a veterinarian.';
+  if (hasT && zt >= 2) return 'Temperature is well above this animal\'s normal.';
+  if (hasT && zt <= -2) return 'Temperature is well below normal. Check for cold stress or a probe that slipped off the skin.';
+  if (za <= -1.5) return 'Activity is much lower than normal. Possible lameness, pain or illness.';
+  if (za >= 1.5) return 'Activity is much higher than normal. Possible restlessness or stress.';
+  return 'Readings are close to this animal\'s normal pattern.';
+}
+
+function ingest(temp, act, m) {
+  const an = linked(); if (!an) return;
+  if (m) live.m = m;
+  live.T.push(temp); live.A.push(act); live.n++;
+  if (live.T.length > MAX) { live.T.shift(); live.A.shift(); }
+  an.temp = temp; an.act = act;
+  const ts = temp === null ? null : temp < db.lo ? 'low' : temp > db.hi ? 'high' : 'ok';
+  if (ts !== null && ts !== an.tstate) {
+    const text = ts === 'ok' ? 'Temperature is back in the normal range (' + db.lo + ' to ' + db.hi + ' \u00b0C).' : 'Temperature ' + temp.toFixed(1) + ' \u00b0C is ' + (ts === 'low' ? 'below ' + db.lo : 'above ' + db.hi) + ' \u00b0C.';
+    if (!(ts === 'ok' && !an.tstate)) db.alerts.unshift({ t: Date.now(), id: an.id, name: an.name, level: ts === 'ok' ? 'Recovered' : 'High', msg: text });
+    if (db.alerts.length > 100) db.alerts.pop();
+    an.tstate = ts; save(); render();
+  }
+  if (!an.base) {
+    if (temp !== null) live.bT.push(temp); if (act !== null) live.bA.push(act);
+    const p = Math.max(live.bT.length, live.bA.length);
+    if (p >= BASE_N) an.base = { hasT: live.bT.length >= BASE_N / 2, tm: live.bT.length ? mean(live.bT) : 0, ts: live.bT.length ? sd(live.bT) : 0, am: live.bA.length ? mean(live.bA) : 0, as: live.bA.length ? sd(live.bA) : 0 };
+    else { an.level = 'Learning ' + p + '/' + BASE_N; an.risk = null; live.msg = 'Learning this animal\'s normal pattern (' + p + ' of ' + BASE_N + ' readings).'; live.cls = ''; paint(); return; }
+  }
+  const b = an.base, wT = live.T.slice(-WIN).filter(x => x !== null), wA = live.A.slice(-WIN).filter(x => x !== null);
+  const hasT = b.hasT && wT.length >= 5;
+  const zt = hasT ? (mean(wT) - b.tm) / Math.max(b.ts, 0.2) : 0;
+  const za = wA.length >= 5 ? (mean(wA) - b.am) / Math.max(b.as, 0.15) : 0;
+  const zT = Math.min(Math.abs(zt), 4) / 4, zA = Math.min(Math.abs(za), 4) / 4;
+  let score = 100 * (hasT ? 0.65 * zT + 0.35 * zA : zA), msg = explain(zt, za, hasT);
+  if (ts === 'low' || ts === 'high') { score = Math.max(score, 90); msg = 'Temperature is ' + (ts === 'low' ? 'below ' + db.lo : 'above ' + db.hi) + ' \u00b0C. Contact a veterinarian.'; }
+  if (!hasT) msg += ' (Temperature sensor offline: using activity only.)';
+  const lv = score < 25 ? 'Normal' : score < 50 ? 'Watch' : score < 75 ? 'Elevated' : 'High';
+  an.risk = Math.round(score); live.msg = msg; live.cls = C[lv];
+  if (lv !== an.level) {
+    const first = an.level === 'No data' || an.level.startsWith('Learning');
+    if (!(first && lv === 'Normal') && ts !== 'low' && ts !== 'high') db.alerts.unshift({ t: Date.now(), id: an.id, name: an.name, level: lv === 'Normal' ? 'Recovered' : lv, msg });
+    if (db.alerts.length > 100) db.alerts.pop();
+    an.level = lv; save(); render(); return;
+  }
+  if (live.n % 5 === 0) { db.log.push([Date.now(), an.id, temp, act, an.risk]); if (db.log.length > 4000) db.log.shift(); save(); }
+  paint();
+}
+
+function draw(cv, d, col) {
+  if (!cv) return;
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const c = cv.getContext('2d'); c.scale(dpr, dpr); c.clearRect(0, 0, w, h);
+  c.strokeStyle = '#E2E8F0'; [0.25, 0.5, 0.75].forEach(f => { c.beginPath(); c.moveTo(0, h * f); c.lineTo(w, h * f); c.stroke(); });
+  const v = d.filter(x => x !== null); if (v.length < 2) return;
+  let lo = Math.min(...v), hi = Math.max(...v); if (hi - lo < 0.5) { const m = (hi + lo) / 2; lo = m - 0.25; hi = m + 0.25; }
+  c.strokeStyle = col; c.lineWidth = 2.5; c.lineJoin = 'round'; c.beginPath(); let on = false;
+  d.forEach((x, i) => { if (x === null) { on = false; return; } const px = (i + MAX - d.length) / (MAX - 1) * w, py = h - 12 - (x - lo) / (hi - lo) * (h - 24); if (!on) { c.moveTo(px, py); on = true; } else c.lineTo(px, py); });
+  c.stroke(); c.fillStyle = '#64748B'; c.font = '12px system-ui'; c.fillText(hi.toFixed(2), 4, 12); c.fillText(lo.toFixed(2), 4, h - 2);
+}
+
+function paint() {
+  const an = linked(), set = (id, t) => { const x = document.getElementById(id); if (x) x.textContent = t; };
+  if (!an) return;
+  set('lv-temp', fmt(an.temp, 2)); set('lv-act', fmt(an.act, 2));
+  const bn = document.getElementById('lv-alert'), out = an.tstate === 'low' || an.tstate === 'high';
+  if (bn) {
+    if (an.temp === null) bn.style.display = 'none';
+    else {
+      bn.style.display = 'block'; bn.style.borderColor = out ? '#EF4444' : '#22C55E'; bn.style.background = out ? '#FEE2E2' : '#fff';
+      bn.textContent = out ? 'ALERT for ' + an.name + ': temperature ' + an.temp.toFixed(1) + ' \u00b0C is ' + (an.tstate === 'low' ? 'below ' + db.lo : 'above ' + db.hi) + ' \u00b0C. Contact a veterinarian.' : 'Temperature is normal (' + db.lo + ' to ' + db.hi + ' \u00b0C).';
+    }
+  }
+  const tv = document.getElementById('lv-temp'); if (tv) tv.style.color = out && an.temp !== null ? '#dc2626' : '';
+  set('lv-tnote', an.temp === null && live.n > 0 ? 'Probe not detected. Check the yellow wire on GPIO4 and the 4.7k resistor to 3V3.' : ''); set('lv-risk', an.risk === null ? '--' : an.risk);
+  set('lv-lvl', an.level); set('lv-msg', live.msg);
+  const m = live.m; ['ax', 'ay', 'az', 'gx', 'gy', 'gz'].forEach((k, i) => set('lv-' + k, fmt(m[i], 2)));
+  const b = an.base, s = b ? Math.max(b.as, 0.15) : 0; let st = 'Waiting for data';
+  if (an.act !== null) st = !b ? 'Learning' : an.act > b.am + 3 * s ? 'Very active' : an.act > b.am + 1.5 * s ? 'Moving' : an.act < b.am - 3 * s ? 'Very still' : 'Resting';
+  set('lv-state', st);
+  if (m[1] !== null) { const roll = Math.atan2(m[1], m[2]) * 180 / Math.PI, pitch = Math.atan2(-m[0], Math.hypot(m[1], m[2])) * 180 / Math.PI, t = document.getElementById('tilt'); if (t) t.style.transform = 'rotate(' + roll.toFixed(0) + 'deg)'; set('lv-tilt', 'Roll ' + roll.toFixed(0) + '\u00b0, pitch ' + pitch.toFixed(0) + '\u00b0'); }
+  const f = document.getElementById('lv-fill'); if (f) f.style.width = (an.risk || 0) + '%';
+  const bx = document.getElementById('lv-box'); if (bx) bx.style.borderColor = ({ g: '#22C55E', y: '#F59E0B', r: '#EF4444' })[live.cls] || '#64748B';
+  draw(document.getElementById('c1'), live.T, '#22C55E'); draw(document.getElementById('c2'), live.A, '#F59E0B');
+}
+
+function handle(line) {
+  const p = line.split(','); if (p.length !== 9) return;
+  const v = p.map(s => { const n = parseFloat(s); return isNaN(n) ? null : n; }); if (v[0] === null) return;
+  ingest(v[1], v[8], v.slice(2, 8));
+}
+
+async function connect() {
+  stopDemo();
+  if (!('serial' in navigator)) { alert('This browser cannot connect to USB devices. Open this file in Chrome or Edge on a laptop.'); return; }
+  try { port = await navigator.serial.requestPort(); await port.open({ baudRate: 115200 }); }
+  catch (x) { alert('Could not open the port. Close the Arduino Serial Monitor and try again.'); return; }
+  running = true; live.msg = 'Connected. Waiting for data (press EN on the ESP32 if nothing appears).'; render();
+  const dec = new TextDecoderStream(); pipe = port.readable.pipeTo(dec.writable).catch(() => {}); reader = dec.readable.getReader();
+  let buf = '';
+  try { while (running) { const { value, done } = await reader.read(); if (done) break; buf += value; let i; while ((i = buf.indexOf('\n')) >= 0) { handle(buf.slice(0, i).trim()); buf = buf.slice(i + 1); } } }
+  catch (x) { live.msg = 'Connection lost. Check the USB cable.'; }
+  await disconnect();
+}
+async function disconnect() {
+  running = false;
+  try { if (reader) await reader.cancel(); } catch (x) {} try { if (pipe) await pipe; } catch (x) {} try { if (port) await port.close(); } catch (x) {}
+  port = reader = pipe = null; render();
+}
+function resetLive() { live.T = []; live.A = []; live.bT = []; live.bA = []; live.n = 0; const an = linked(); if (an) { an.base = null; an.level = 'No data'; an.risk = null; } }
+function startDemo() {
+  if (demoTimer) { stopDemo(); return; }
+  resetLive(); let n = 0;
+  demoTimer = setInterval(() => {
+    n++; const r = () => (Math.random() - 0.5) * 2; let t = 38.6 + r() * 0.08, a = 0.6 + r() * 0.12;
+    if (n > 110) { const k = Math.min(1, (n - 110) / 40); t += 1.6 * k; a -= 0.38 * k; }
+    ingest(t, Math.max(a, 0.02), [r() * 0.5, r() * 0.5, 9.8 + r() * 0.2, r() * 2, r() * 2, r() * 2]);
+  }, 400); render();
+}
+function stopDemo() { if (demoTimer) { clearInterval(demoTimer); demoTimer = null; render(); } }
+
+/* ---------- actions ---------- */
+function doLogin(ev) {
+  ev.preventDefault(); const f = ev.target, em = f.email.value.trim().toLowerCase();
+  if (f.mode.value === 'register') {
+    if (db.users.some(u => u.email === em)) { $('#err').textContent = 'That email is already registered.'; return false; }
+    db.users.push({ name: f.name.value.trim() || 'New user', email: em, pass: btoa(f.password.value), role: f.role.value, phone: '', farm: '' }); db.session = em;
+  } else {
+    const u = db.users.find(u => u.email === em && u.pass === btoa(f.password.value));
+    if (!u) { $('#err').textContent = 'Wrong email or password.'; return false; }
+    db.session = em;
+  }
+  save(); location.hash = '#/dashboard'; return false;
+}
+function logout() { db.session = null; save(); location.hash = '#/home'; }
+function addAnimal(ev) {
+  ev.preventDefault(); const f = ev.target, id = String(Math.max(100, ...db.animals.map(a => +a.id || 0)) + 1);
+  db.animals.push({ id, name: f.name.value.trim(), breed: f.breed.value.trim(), age: f.age.value, weight: f.weight.value, vacc: '', linked: false, base: null, level: 'No data', temp: null, act: null, risk: null });
+  save(); render(); return false;
+}
+function saveAnimal(ev, id) {
+  ev.preventDefault(); const a = db.animals.find(x => x.id === id), f = ev.target;
+  a.name = f.name.value; a.breed = f.breed.value; a.age = f.age.value; a.weight = f.weight.value; a.vacc = f.vacc.value; save(); render(); return false;
+}
+function linkAnimal(id) { db.animals.forEach(a => a.linked = a.id === id); resetLive(); save(); render(); }
+function delAnimal(id) { if (!confirm('Delete this animal?')) return; db.animals = db.animals.filter(a => a.id !== id); save(); location.hash = '#/animals'; }
+function saveProfile(ev) { ev.preventDefault(); const u = user(), f = ev.target; u.name = f.name.value; u.phone = f.phone.value; u.farm = f.farm.value; u.role = f.role.value; save(); render(); return false; }
+function setRange(k, v) { v = parseFloat(v); if (v >= 30 && v <= 45) db[k] = v; if (db.lo >= db.hi) { db.lo = 38; db.hi = 40; } save(); render(); }
+function relearn() { resetLive(); save(); render(); }
+function resetAll() { if (!confirm('Erase all accounts, animals, alerts and readings stored in this browser?')) return; try { localStorage.removeItem('ahm'); } catch (x) {} location.hash = '#/home'; location.reload(); }
+function clearAlerts() { db.alerts = []; save(); render(); }
+function repRows() { const cut = Date.now() - rng * 864e5; return db.log.filter(r => r[0] >= cut); }
+function csv() {
+  const rows = repRows(); if (!rows.length) { alert('No stored readings in this period yet.'); return; }
+  const out = ['time,animal_id,temp_c,activity,risk'].concat(rows.map(r => [new Date(r[0]).toISOString(), r[1], r[2] === null ? '' : r[2], r[3] === null ? '' : r[3], r[4] === null ? '' : r[4]].join(',')));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([out.join('\n')], { type: 'text/csv' })); a.download = 'health_report.csv'; a.click();
+}
+
+/* ---------- views ---------- */
+const features = [['Real-Time Monitoring', 'Temperature and activity from sensors worn by the animal, updated every second.'], ['Disease Prediction', 'The system learns each animal\'s normal pattern and scores how far it has moved.'], ['Instant Alerts', 'A log of every change in risk, with a plain explanation and what to do.'], ['Digital Health Records', 'Animal profiles, readings and downloadable reports in one place.']];
+const views = {
+  home: () => `<section class="hero"><div class="w"><h1>Health Monitoring and Disease Prediction</h1><p>Using IoT and Machine Learning. Sensors on the animal send temperature and activity to this site, which flags early signs of disease so farmers can act before an outbreak spreads.</p><a class="btn" href="#/${user() ? 'dashboard' : 'login'}">Get Started</a></div></section>
+    <div class="w"><h2>Features</h2><div class="stats">${features.map(f => `<div class="card"><b>${f[0]}</b><p class="mut">${f[1]}</p></div>`).join('')}</div>
+    <h2>How it works</h2><div class="flow"><span class="s">Sensors</span>&rarr;<span class="s">ESP32</span>&rarr;<span class="s">Machine learning</span>&rarr;<span class="s">Dashboard</span></div></div>`,
+  about: () => `<div class="w"><h2>About</h2><p>Disease usually shows up in an animal's body temperature and behaviour before it is visible to the eye. This project uses an ESP32 with a DS18B20 temperature probe and an MPU6050 motion sensor to collect those signals, and a statistical model to detect changes from each animal's own normal. Early detection helps farmers isolate animals, call a vet and reduce antibiotic use.</p></div>`,
+  features: () => `<div class="w"><h2>Features</h2><div class="stats">${features.map(f => `<div class="card"><b>${f[0]}</b><p class="mut">${f[1]}</p></div>`).join('')}</div></div>`,
+  contact: () => `<div class="w"><h2>Contact</h2><div class="card"><form onsubmit="alert('Thank you. Your message was noted.');this.reset();return false"><label>Name</label><input required><label>Email</label><input type="email" required><label>Message</label><input required><div class="row"><button>Send</button></div></form></div></div>`,
+  login: () => `<div class="w"><h2>Login</h2><div class="card" style="max-width:420px"><form onsubmit="return doLogin(event)"><input type="hidden" name="mode" value="login">
+    <div id="reg" style="display:none"><label>Name</label><input name="name"><label>Role</label><select name="role"><option>Farmer</option><option>Veterinarian</option><option>Admin</option></select></div>
+    <label>Email</label><input name="email" type="email" required><label>Password</label><input name="password" type="password" required>
+    <p id="err" style="color:#dc2626"></p><div class="row"><button id="go">Login</button><button type="button" class="g" onclick="toggleReg()">Create account</button></div></form>
+    <p class="mut">Demo account: demo@farm.com / demo123. Accounts are stored in this browser only.</p></div></div>`,
+  dashboard: () => { const A = db.animals, crit = a => a.level === 'High' || a.tstate === 'low' || a.tstate === 'high', att = A.filter(a => !crit(a) && ['Watch', 'Elevated'].includes(a.level)).length, cr = A.filter(crit).length;
+    return `<h2 style="margin-top:0">Dashboard</h2><div class="msg" id="lv-alert" style="display:none"></div><div class="stats"><div class="card"><div class="mut">Total animals</div><div class="n">${A.length}</div></div><div class="card"><div class="mut">Healthy</div><div class="n">${A.length - att - cr}</div></div><div class="card"><div class="mut">Need attention</div><div class="n">${att}</div></div><div class="card"><div class="mut">Critical</div><div class="n">${cr}</div></div></div>
+    <h2>Recent alerts</h2>${alertList(db.alerts.slice(0, 4))}
+    <h2>Live charts</h2><div class="grid2"><div class="card"><div class="mut">Temperature (&deg;C)</div><canvas id="c1"></canvas></div><div class="card"><div class="mut">Activity</div><canvas id="c2"></canvas></div></div>`; },
+  animals: () => `<h2 style="margin-top:0">Animals</h2><table><tr><th>ID</th><th>Name</th><th>Breed</th><th>Status</th><th>Sensor</th></tr>${db.animals.map(a => `<tr class="click" onclick="location.hash='#/animal/${a.id}'"><td>${e(a.id)}</td><td>${e(a.name)}</td><td>${e(a.breed)}</td><td>${pill(a.level)}</td><td>${a.linked ? 'ESP32 linked' : 'None'}</td></tr>`).join('')}</table>
+    <h2>Add animal</h2><div class="card"><form onsubmit="return addAnimal(event)"><div class="grid2"><div><label>Name</label><input name="name" required></div><div><label>Breed</label><input name="breed"></div><div><label>Age (years)</label><input name="age" type="number"></div><div><label>Weight (kg)</label><input name="weight" type="number"></div></div><div class="row"><button>Add animal</button></div></form></div>`,
+  animal: () => { const a = db.animals.find(x => x.id === arg); if (!a) return '<p>Animal not found.</p>';
+    return `<h2 style="margin-top:0">${e(a.name)} ${pill(a.level)}</h2><div class="stats"><div class="card"><div class="mut">Temperature</div><div class="n">${fmt(a.temp, 1)}</div></div><div class="card"><div class="mut">Activity</div><div class="n">${fmt(a.act, 2)}</div></div><div class="card"><div class="mut">Risk score</div><div class="n">${a.risk === null ? '--' : a.risk}</div></div></div>
+    <h2>Profile</h2><div class="card"><form onsubmit="return saveAnimal(event,'${a.id}')"><div class="grid2"><div><label>Name</label><input name="name" value="${e(a.name)}"></div><div><label>Breed</label><input name="breed" value="${e(a.breed)}"></div><div><label>Age (years)</label><input name="age" value="${e(a.age)}"></div><div><label>Weight (kg)</label><input name="weight" value="${e(a.weight)}"></div></div><label>Vaccination history</label><input name="vacc" value="${e(a.vacc)}" style="max-width:100%">
+    <div class="row"><button>Save</button><button type="button" class="g" onclick="linkAnimal('${a.id}')">${a.linked ? 'ESP32 linked to this animal' : 'Link ESP32 to this animal'}</button><button type="button" class="d" onclick="delAnimal('${a.id}')">Delete</button></div></form></div>`; },
+  monitor: () => { const a = linked(), on = running || demoTimer;
+    return `<h2 style="margin-top:0">Health Monitoring ${a ? '<span class="mut">&middot; ' + e(a.name) + '</span>' : ''}</h2>
+    <div class="row noprint">${running ? '<button class="g" onclick="disconnect()">Disconnect</button>' : '<button onclick="connect()">Connect ESP32</button>'}<button class="g" onclick="startDemo()">${demoTimer ? 'Stop demo' : 'Run demo'}</button></div>
+    <div class="msg" id="lv-alert" style="display:none"></div>
+    <div class="msg" id="lv-box"><span id="lv-msg">${e(live.msg)}</span></div>
+    <div class="stats"><div class="card"><div class="mut">Temperature (&deg;C)</div><div class="n" id="lv-temp">--</div><div id="lv-tnote" style="color:#dc2626;font-size:13px"></div></div><div class="card"><div class="mut">Activity</div><div class="n" id="lv-act">--</div></div><div class="card"><div class="mut">Status</div><div class="n" id="lv-lvl" style="font-size:24px">--</div></div></div>
+    <div class="grid2" style="margin-top:12px"><div class="card"><div class="mut">Temperature over time</div><canvas id="c1"></canvas></div><div class="card"><div class="mut">Activity over time</div><canvas id="c2"></canvas></div></div>
+    <h2>Animal motion</h2><div class="grid2"><div class="card"><div class="mut">Movement</div><div class="n" id="lv-state" style="font-size:28px">--</div>
+    <p class="mut">Acceleration x, y, z (m/s&sup2;)</p><b><span id="lv-ax">--</span>, <span id="lv-ay">--</span>, <span id="lv-az">--</span></b>
+    <p class="mut">Rotation x, y, z (&deg;/s)</p><b><span id="lv-gx">--</span>, <span id="lv-gy">--</span>, <span id="lv-gz">--</span></b></div>
+    <div class="card"><div class="mut">Sensor tilt (how the sensor is angled on the animal)</div><div style="display:flex;justify-content:center;padding:20px"><div id="tilt" style="width:150px;height:60px;border-radius:12px;background:#22C55E;transition:transform .2s;display:flex;align-items:center;justify-content:center;font-weight:700">ESP32</div></div><div class="mut" id="lv-tilt" style="text-align:center">--</div></div></div>
+    <h2>Connect your ESP32</h2><div class="card"><ol style="margin:0;padding-left:20px"><li>Wire the DS18B20 data to GPIO4 (4.7k resistor to 3V3), and the MPU6050 SDA to GPIO21 and SCL to GPIO22.</li><li>Upload <b>animal_health_node_v3.ino</b> to the ESP32.</li><li>Close the Arduino Serial Monitor, then plug the ESP32 into this laptop with the USB cable.</li><li>Press <b>Connect ESP32</b> above (Chrome or Edge) and choose the COM port.</li></ol></div>`; },
+  prediction: () => { const a = linked(); const rec = { Normal: 'No action needed. Keep monitoring.', Watch: 'Check the animal at the next round.', Elevated: 'Inspect the animal soon and consider calling a veterinarian.', High: 'Isolate the animal and contact a veterinarian now.' }[a && a.level] || 'Waiting for enough readings to learn the normal pattern.';
+    return `<h2 style="margin-top:0">Disease Prediction</h2><div class="card msg" id="lv-box" style="border-left-width:10px"><div class="mut">Risk score for ${a ? e(a.name) : 'no animal'}</div><div class="n" style="font-size:64px"><span id="lv-risk">--</span><span class="mut" style="font-size:18px"> of 100</span></div><div class="meter"><i id="lv-fill"></i></div><b id="lv-lvl">--</b><p id="lv-msg">${e(live.msg)}</p><p><b>Recommendation:</b> ${rec}</p></div>
+    <p class="mut">The model measures how far the last 30 readings have moved from this animal's own baseline (learned from its first 60 readings). Temperature counts for 65% of the score and activity for 35%. It flags change rather than naming a disease.</p>`; },
+  alerts: () => `<h2 style="margin-top:0">Alerts</h2>${alertList(db.alerts)}<div class="row"><button class="g" onclick="clearAlerts()">Clear alerts</button></div>`,
+  reports: () => { const r = repRows();
+    return `<h2 style="margin-top:0">Reports</h2><div class="row noprint"><select onchange="rng=+this.value;render()" style="max-width:200px"><option value="1" ${rng === 1 ? 'selected' : ''}>Daily (24 hours)</option><option value="7" ${rng === 7 ? 'selected' : ''}>Weekly (7 days)</option><option value="30" ${rng === 30 ? 'selected' : ''}>Monthly (30 days)</option></select><button onclick="csv()">Download CSV</button><button class="g" onclick="window.print()">Save as PDF</button></div>
+    <p class="mut">${r.length} stored readings in this period. One reading is stored for every 5 seconds of live data.</p>
+    <table><tr><th>Time</th><th>Animal</th><th>Temp (&deg;C)</th><th>Activity</th><th>Risk</th></tr>${r.slice(-15).reverse().map(x => `<tr><td>${new Date(x[0]).toLocaleString()}</td><td>${e(x[1])}</td><td>${fmt(x[2], 2)}</td><td>${fmt(x[3], 2)}</td><td>${x[4] === null ? '--' : x[4]}</td></tr>`).join('') || '<tr><td colspan="5">No readings yet.</td></tr>'}</table>`; },
+  settings: () => `<h2 style="margin-top:0">Settings</h2><div class="card"><label>Alert when temperature is below (&deg;C)</label><input type="number" step="0.1" value="${db.lo}" onchange="setRange('lo', this.value)"><label>Alert when temperature is above (&deg;C)</label><input type="number" step="0.1" value="${db.hi}" onchange="setRange('hi', this.value)"><p class="mut">The farmer gets an alert when the cow's temperature leaves this range. Defaults are 38 and 40 &deg;C. A probe on the skin reads lower than core body temperature, so adjust these from your own readings.</p>
+    <div class="row"><button class="g" onclick="relearn()">Relearn normal pattern</button><button class="d" onclick="resetAll()">Erase all stored data</button></div></div>`,
+  profile: () => { const u = user(); return `<h2 style="margin-top:0">Profile</h2><div class="card"><form onsubmit="return saveProfile(event)"><label>Name</label><input name="name" value="${e(u.name)}"><label>Email</label><input value="${e(u.email)}" disabled><label>Phone</label><input name="phone" value="${e(u.phone)}"><label>Farm name</label><input name="farm" value="${e(u.farm)}"><label>Role</label><select name="role">${['Farmer', 'Veterinarian', 'Admin'].map(r => `<option ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select><div class="row"><button>Save profile</button></div></form></div>`; }
+};
+
+function alertList(l) {
+  return l.length ? l.map(a => `<div class="card al ${C[a.level] || ''}"><b>${e(a.name)} (${e(a.id)}): ${e(a.level)}</b><div class="mut">${new Date(a.t).toLocaleString()}</div><div>${e(a.msg)}</div></div>`).join('') : '<div class="card mut">No alerts yet.</div>';
+}
+function toggleReg() { const r = $('#reg'), on = r.style.display === 'none'; r.style.display = on ? 'block' : 'none'; document.querySelector('[name=mode]').value = on ? 'register' : 'login'; $('#go').textContent = on ? 'Create account' : 'Login'; }
+
+const priv = ['dashboard', 'animals', 'animal', 'monitor', 'prediction', 'alerts', 'reports', 'settings', 'profile'];
+const sideItems = [['dashboard', 'Dashboard'], ['animals', 'Animals'], ['monitor', 'Health Monitoring'], ['prediction', 'Disease Prediction'], ['alerts', 'Alerts'], ['reports', 'Reports'], ['settings', 'Settings'], ['profile', 'Profile']];
+function render() {
+  const h = (location.hash || '#/home').slice(2).split('/'); route = h[0] || 'home'; arg = h[1] || '';
+  if (priv.includes(route) && !user()) { location.hash = '#/login'; return; }
+  if (route === 'login' && user()) { location.hash = '#/dashboard'; return; }
+  const body = (views[route] || views.home)(), u = user();
+  const nav = [['home', 'Home'], ['about', 'About'], ['features', 'Features'], ['contact', 'Contact']].map(n => `<a href="#/${n[0]}" class="${route === n[0] ? 'on' : ''}">${n[1]}</a>`).join('');
+  if (priv.includes(route)) $('#root').innerHTML = `<div class="top"><b>AnimalHealth</b><a href="#/home">Home</a><span>${e(u.name)}</span><a href="#/login" onclick="logout();return false">Logout</a></div><div class="app"><div class="side">${sideItems.map(s => `<a href="#/${s[0]}" class="${route === s[0] || (route === 'animal' && s[0] === 'animals') ? 'on' : ''}">${s[1]}</a>`).join('')}</div><div class="main">${body}</div></div>`;
+  else $('#root').innerHTML = `<div class="top"><b>AnimalHealth</b>${nav}<a href="#/${u ? 'dashboard' : 'login'}" class="${route === 'login' ? 'on' : ''}">${u ? 'Dashboard' : 'Login'}</a></div>${body}<div class="w mut" style="text-align:center">Health Monitoring and Disease Prediction Using IoT and Machine Learning</div>`;
+  paint();
+}
+window.addEventListener('hashchange', render);
+render();
+</script>
+</body>
+</html>
